@@ -13,11 +13,10 @@ canvas{position:fixed;inset:0;pointer-events:none}
 main{position:relative;width:100%;max-width:400px}
 h1{font-family:Lobster,cursive;font-weight:400;font-size:clamp(2.3rem,11vw,3.2rem);color:#ffd45c;text-shadow:0 4px 0 #a4161a}
 p{margin-top:8px;line-height:1.5}
-#parol{display:block;width:min(70vw,260px);margin:14px auto;filter:drop-shadow(0 0 22px #ffb703aa);transform-origin:50% 0;animation:sway 3s ease-in-out infinite}
-#parol.spin{animation:spin .5s linear infinite}
-@keyframes sway{0%,100%{rotate:-4deg}50%{rotate:4deg}}
-@keyframes spin{to{transform:rotate(360deg)}}
-#parol.spin{transform-origin:50% 40%}
+#slot{background:#d62828;border:5px solid #ffd45c;border-radius:28px;padding:10px 14px 16px;margin:18px 0 6px;box-shadow:0 8px 0 #7d1010,0 0 30px #ffb70388}
+#slot b{display:block;font:400 2rem Lobster,cursive;color:#ffd45c}
+#reels{display:flex;gap:8px;margin-top:6px}
+#reels span{flex:1;background:#fff8e7;border-radius:12px;font-size:3.4rem;line-height:1.9;box-shadow:inset 0 10px 12px #0004,inset 0 -10px 12px #0004}
 input,button{width:100%;font:800 1.1rem Nunito,sans-serif;border-radius:40px;padding:14px;margin-top:10px}
 input{border:2px solid #ffd45c;background:#fff8e7;color:#3a0b0d;text-align:center}
 button{border:0;background:#d62828;color:#fff;box-shadow:0 5px 0 #7d1010;cursor:pointer}
@@ -28,27 +27,22 @@ input:focus-visible,button:focus-visible{outline:3px solid #7ee081;outline-offse
 #result{background:#fff8e7;color:#14532d;border-radius:20px;border:6px double #d62828;padding:22px;margin-top:14px}
 #amount{font:400 5rem/1.1 Lobster,cursive;color:#d62828}
 [hidden]{display:none!important}
-@media(prefers-reduced-motion:reduce){#parol,#parol.spin{animation:none}}
 </style>
 </head>
 <body>
 <canvas id="snow"></canvas>
 <main>
   <h1>Maligayang Pasko!</h1>
-  <p id="intro">Hi inaanak! Ilagay ang pangalan mo at paikutin ang parol para malaman ang pamasko mo.</p>
+  <p id="intro">Hi inaanak! Ilagay ang pangalan mo at paikutin ang slot para malaman ang pamasko mo.</p>
 
-  <svg id="parol" viewBox="0 0 200 230" aria-hidden="true">
-    <path d="M62 150 L50 215 M138 150 L150 215" stroke="#ffd45c" stroke-width="4"/>
-    <path d="M50 190l-14 36h28zM150 190l-14 36h28z" fill="#d62828"/>
-    <circle cx="100" cy="100" r="92" fill="none" stroke="#2a9d5c" stroke-width="7" stroke-dasharray="10 6"/>
-    <path d="M100 8L123 68L187 72L137 112L154 175L100 140L46 175L63 112L13 72L77 68Z" fill="#d62828" stroke="#ffd45c" stroke-width="6" stroke-linejoin="round"/>
-    <circle cx="100" cy="103" r="31" fill="#ffd45c"/>
-    <circle cx="100" cy="103" r="18" fill="#fff8e7"/>
-  </svg>
+  <div id="slot" aria-hidden="true">
+    <b>7 7 7</b>
+    <div id="reels"><span>7️⃣</span><span>7️⃣</span><span>7️⃣</span></div>
+  </div>
 
   <div id="form">
     <input id="name" maxlength="30" placeholder="Pangalan mo" aria-label="Pangalan mo">
-    <button id="go">Buksan ang pamasko</button>
+    <button id="go">I-spin</button>
     <p id="error" role="alert"></p>
   </div>
 
@@ -72,6 +66,9 @@ const PRIZES = [[50, 70], [100, 25], [200, 5]];
 const KEY = 'pamasko2026';
 const PIN = '1225'; // palitan ng sarili mong PIN
 const $ = id => document.getElementById(id);
+const SYMBOLS = ['7️⃣', '🎄', '🎁', '🔔', '⭐'];
+const WIN = { 50: '🎁', 100: '🔔', 200: '7️⃣' }; // tatlong pareho sa bawat halaga
+const reels = () => [...document.querySelectorAll('#reels span')];
 const amountText = n => '₱' + n;
 const randomAmount = () => {
   const total = PRIZES.reduce((sum, p) => sum + p[1], 0);
@@ -83,6 +80,7 @@ const randomAmount = () => {
 };
 
 function show(data) {
+  reels().forEach(r => r.textContent = WIN[data.amount] || '🎁');
   $('form').hidden = true;
   $('intro').hidden = true;
   $('result').hidden = false;
@@ -101,13 +99,21 @@ $('go').onclick = () => {
   // I-save agad para hindi ma-refresh at umulit
   try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {}
 
-  $('parol').classList.add('spin');
-  $('go').textContent = 'Binubunot...';
+  $('go').textContent = 'Umiikot...';
+  const stopped = [false, false, false];
+  const timer = setInterval(() => reels().forEach((r, i) => {
+    if (!stopped[i]) r.textContent = SYMBOLS[Math.floor(Math.random() * SYMBOLS.length)];
+  }), 80);
+  // Isa-isang titigil ang reels
+  reels().forEach((r, i) => setTimeout(() => {
+    stopped[i] = true;
+    r.textContent = WIN[data.amount];
+  }, 1500 + i * 700));
   setTimeout(() => {
-    $('parol').classList.remove('spin');
+    clearInterval(timer);
     show(data);
     burst();
-  }, 2500);
+  }, 3600);
 };
 $('name').onkeydown = e => { if (e.key === 'Enter' && !$('go').disabled) $('go').click(); };
 
