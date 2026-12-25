@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="tl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pamasko mula kay Ninong/Ninang</title>
+<link href="https://fonts.googleapis.com/css2?family=Lobster&family=Nunito:wght@500;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{min-height:100vh;font-family:Nunito,sans-serif;color:#fff8e7;text-align:center;overflow-x:hidden;
+  background:radial-gradient(circle at 50% 35%,#1d4f7a,#0b1f45 55%,#071230);display:flex;justify-content:center;align-items:center;padding:24px}
+canvas{position:fixed;inset:0;pointer-events:none}
+main{position:relative;width:100%;max-width:400px}
+h1{font-family:Lobster,cursive;font-weight:400;font-size:clamp(2.3rem,11vw,3.2rem);color:#ffd45c;text-shadow:0 4px 0 #a4161a}
+p{margin-top:8px;line-height:1.5}
+#parol{display:block;width:min(70vw,260px);margin:14px auto;filter:drop-shadow(0 0 22px #ffb703aa);transform-origin:50% 0;animation:sway 3s ease-in-out infinite}
+#parol.spin{animation:spin .5s linear infinite}
+@keyframes sway{0%,100%{rotate:-4deg}50%{rotate:4deg}}
+@keyframes spin{to{transform:rotate(360deg)}}
+#parol.spin{transform-origin:50% 40%}
+input,button{width:100%;font:800 1.1rem Nunito,sans-serif;border-radius:40px;padding:14px;margin-top:10px}
+input{border:2px solid #ffd45c;background:#fff8e7;color:#3a0b0d;text-align:center}
+button{border:0;background:#d62828;color:#fff;box-shadow:0 5px 0 #7d1010;cursor:pointer}
+button:active{translate:0 4px;box-shadow:0 1px 0 #7d1010}
+button:disabled{opacity:.6}
+input:focus-visible,button:focus-visible{outline:3px solid #7ee081;outline-offset:2px}
+#error{color:#ffb4a9;min-height:1.5em}
+#result{background:#fff8e7;color:#14532d;border-radius:20px;border:6px double #d62828;padding:22px;margin-top:14px}
+#amount{font:400 5rem/1.1 Lobster,cursive;color:#d62828}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){#parol,#parol.spin{animation:none}}
+</style>
+</head>
+<body>
+<canvas id="snow"></canvas>
+<main>
+  <h1>Maligayang Pasko!</h1>
+  <p id="intro">Hi inaanak! Ilagay ang pangalan mo at paikutin ang parol para malaman ang pamasko mo.</p>
+
+  <svg id="parol" viewBox="0 0 200 230" aria-hidden="true">
+    <path d="M62 150 L50 215 M138 150 L150 215" stroke="#ffd45c" stroke-width="4"/>
+    <path d="M50 190l-14 36h28zM150 190l-14 36h28z" fill="#d62828"/>
+    <circle cx="100" cy="100" r="92" fill="none" stroke="#2a9d5c" stroke-width="7" stroke-dasharray="10 6"/>
+    <path d="M100 8L123 68L187 72L137 112L154 175L100 140L46 175L63 112L13 72L77 68Z" fill="#d62828" stroke="#ffd45c" stroke-width="6" stroke-linejoin="round"/>
+    <circle cx="100" cy="103" r="31" fill="#ffd45c"/>
+    <circle cx="100" cy="103" r="18" fill="#fff8e7"/>
+  </svg>
+
+  <div id="form">
+    <input id="name" maxlength="30" placeholder="Pangalan mo" aria-label="Pangalan mo">
+    <button id="go">Buksan ang pamasko</button>
+    <p id="error" role="alert"></p>
+  </div>
+
+  <div id="result" hidden aria-live="polite">
+    <p id="who"></p>
+    <div id="amount"></div>
+    <p>I-screenshot ito at ipakita kay Ninong/Ninang para makuha ang pamasko mo.</p>
+    <p><small id="date"></small></p>
+  </div>
+</main>
+
+<script>
+// Palitan dito: [halaga, chance sa 100]
+const PRIZES = [[20, 40], [50, 30], [100, 25], [200, 5]];
+const KEY = 'pamasko2026';
+const $ = id => document.getElementById(id);
+const amountText = n => '₱' + n;
+const randomAmount = () => {
+  const total = PRIZES.reduce((sum, p) => sum + p[1], 0);
+  let r = crypto.getRandomValues(new Uint32Array(1))[0] % total;
+  for (const [amount, chance] of PRIZES) {
+    if (r < chance) return amount;
+    r -= chance;
+  }
+};
+
+function show(data) {
+  $('form').hidden = true;
+  $('intro').hidden = true;
+  $('result').hidden = false;
+  $('who').textContent = 'Ang pamasko ni ' + data.name + ' ay';
+  $('amount').textContent = amountText(data.amount);
+  $('date').textContent = 'Nabunot noong ' + data.date;
+}
+
+$('go').onclick = () => {
+  const name = $('name').value.trim();
+  if (!name) { $('error').textContent = 'Ilagay muna ang pangalan mo.'; return; }
+  $('error').textContent = '';
+  $('go').disabled = true;
+
+  const data = { name, amount: randomAmount(), date: new Date().toLocaleString('en-PH') };
+  // I-save agad para hindi ma-refresh at umulit
+  try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {}
+
+  $('parol').classList.add('spin');
+  $('go').textContent = 'Binubunot...';
+  setTimeout(() => {
+    $('parol').classList.remove('spin');
+    show(data);
+    burst();
+  }, 2500);
+};
+$('name').onkeydown = e => { if (e.key === 'Enter' && !$('go').disabled) $('go').click(); };
+
+try {
+  const saved = JSON.parse(localStorage.getItem(KEY));
+  if (saved) show(saved);
+} catch (e) {}
+
+// Snow at confetti
+const c = $('snow'), x = c.getContext('2d');
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let bits = [];
+const resize = () => { c.width = innerWidth; c.height = innerHeight; };
+resize();
+onresize = resize;
+const bit = (y, color, size, speed) => ({ x: Math.random() * c.width, y, color, size, speed });
+if (!calm) for (let i = 0; i < 70; i++) bits.push(bit(Math.random() * c.height, '#ffffffaa', 1 + Math.random() * 3, .4 + Math.random()));
+
+function burst() {
+  if (calm) return;
+  const colors = ['#ffd45c', '#d62828', '#2a9d5c', '#fff8e7'];
+  for (let i = 0; i < 150; i++)
+    bits.push({ ...bit(-Math.random() * c.height, colors[i % 4], 3 + Math.random() * 4, 2 + Math.random() * 3), once: true });
+}
+
+(function draw() {
+  x.clearRect(0, 0, c.width, c.height);
+  bits = bits.filter(b => !(b.once && b.y > c.height));
+  for (const b of bits) {
+    b.y += b.speed;
+    if (b.y > c.height) b.y = -5;
+    x.fillStyle = b.color;
+    x.beginPath();
+    x.arc(b.x, b.y, b.size, 0, 7);
+    x.fill();
+  }
+  requestAnimationFrame(draw);
+})();
+</script>
+</body>
+</html>
