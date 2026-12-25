@@ -57,6 +57,12 @@ input:focus-visible,button:focus-visible{outline:3px solid #7ee081;outline-offse
     <div id="amount"></div>
     <p>I-screenshot ito at ipakita kay Ninong/Ninang para makuha ang pamasko mo.</p>
     <p><small id="date"></small></p>
+    <button id="next">Susunod na bata</button>
+    <div id="lock" hidden>
+      <input id="pin" type="password" inputmode="numeric" placeholder="PIN ni Ninong/Ninang" aria-label="PIN">
+      <button id="reset">I-reset</button>
+      <p id="pinError" role="alert"></p>
+    </div>
   </div>
 </main>
 
@@ -64,6 +70,7 @@ input:focus-visible,button:focus-visible{outline:3px solid #7ee081;outline-offse
 // Palitan dito: [halaga, chance sa 100]
 const PRIZES = [[20, 40], [50, 30], [100, 25], [200, 5]];
 const KEY = 'pamasko2026';
+const PIN = '1225'; // palitan ng sarili mong PIN
 const $ = id => document.getElementById(id);
 const amountText = n => '₱' + n;
 const randomAmount = () => {
@@ -108,6 +115,16 @@ try {
   const saved = JSON.parse(localStorage.getItem(KEY));
   if (saved) show(saved);
 } catch (e) {}
+
+// Reset para sa susunod na bata
+$('next').onclick = () => { $('lock').hidden = false; $('next').hidden = true; $('pin').focus(); };
+$('reset').onclick = () => {
+  if ($('pin').value !== PIN) { $('pinError').textContent = 'Mali ang PIN. Subukan ulit.'; return; }
+  try { localStorage.removeItem(KEY); } catch (e) {}
+  $('pin').value = '';
+  location.reload();
+};
+$('pin').onkeydown = e => { if (e.key === 'Enter') $('reset').click(); };
 
 // Snow at confetti
 const c = $('snow'), x = c.getContext('2d');
